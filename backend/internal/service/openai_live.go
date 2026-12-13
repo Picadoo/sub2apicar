@@ -184,6 +184,12 @@ func (s *OpenAIGatewayService) CreateLiveCall(
 			lastErr = quotaErr
 			continue
 		}
+		if modErr := checkAccountModerationHook(ctx, account.ID); modErr != nil {
+			if selection.ReleaseFunc != nil {
+				selection.ReleaseFunc()
+			}
+			return nil, modErr
+		}
 		leaseID := generateRequestID()
 		acquired, acquireErr := liveCache.AcquireLiveLease(
 			ctx,

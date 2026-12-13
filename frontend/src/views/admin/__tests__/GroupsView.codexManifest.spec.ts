@@ -278,7 +278,10 @@ describe("GroupsView group controls", () => {
     await flushPromises();
 
     expect(wrapper.get('[data-testid="codex-manifest-value"]').text()).toBe(
-      JSON.stringify(sourceGroup.codex_models_manifest_config),
+      JSON.stringify({
+        ...sourceGroup.codex_models_manifest_config,
+        keep_hidden_auto_modes: false,
+      }),
     );
 
     await wrapper.get('[data-testid="codex-manifest-enable"]').trigger("click");
@@ -296,6 +299,7 @@ describe("GroupsView group controls", () => {
         enabled: true,
         account_ids: [17],
         fallback_to_scheduler: false,
+        keep_hidden_auto_modes: false,
       }),
     );
 
