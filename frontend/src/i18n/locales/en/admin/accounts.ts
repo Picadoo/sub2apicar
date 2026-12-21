@@ -810,6 +810,11 @@ export default {
         testMode: 'Test mode',
         testModeDefault: 'Default request',
         testModeCompact: 'Compact probe',
+        defaultPromptLabel: 'Test prompt',
+        defaultPromptPlaceholder: 'Enter default test prompt...',
+        defaultPromptHint: 'Default request tests send this prompt and can be edited before starting.',
+        sendingCustomTestMessage: 'Sending test prompt...',
+        promptSummary: 'Prompt: "{prompt}"',
         modelRestrictionDisabledByPassthrough: 'Automatic passthrough ignores model restrictions by default. Enable "Filter passthrough accounts by model" to use them for account selection only.',
       },
       grok: {

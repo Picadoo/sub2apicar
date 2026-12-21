@@ -930,6 +930,11 @@ export default {
         testMode: '测试模式',
         testModeDefault: '常规请求',
         testModeCompact: 'Compact 探测',
+        defaultPromptLabel: '测试提示词',
+        defaultPromptPlaceholder: '输入常规测试提示词...',
+        defaultPromptHint: '常规请求测试默认使用该提示词，可直接编辑后开始测试。',
+        sendingCustomTestMessage: '发送常规测试提示词...',
+        promptSummary: '提示词："{prompt}"',
         modelRestrictionDisabledByPassthrough: '自动透传默认忽略模型限制；开启“透传时按账号模型筛选”后，模型限制仅用于筛选候选账号。',
       },
       grok: {

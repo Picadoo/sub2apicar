@@ -174,7 +174,7 @@
       <div class="group relative">
         <div
           ref="terminalRef"
-          class="max-h-[240px] min-h-[120px] overflow-y-auto rounded-xl border border-gray-700 bg-gray-900 p-4 font-mono text-sm dark:border-gray-800 dark:bg-black"
+          class="max-h-[320px] min-h-[120px] overflow-y-auto rounded-xl border border-gray-700 bg-gray-900 p-4 font-mono text-sm dark:border-gray-800 dark:bg-black"
         >
           <!-- Status Line -->
           <div v-if="status === 'idle'" class="flex items-center gap-2 text-gray-500">
@@ -187,12 +187,16 @@
           </div>
 
           <!-- Output Lines -->
-          <div v-for="(line, index) in outputLines" :key="index" :class="line.class">
+          <div
+            v-for="(line, index) in outputLines"
+            :key="index"
+            :class="['whitespace-pre-wrap break-words', line.class]"
+          >
             {{ line.text }}
           </div>
 
           <!-- Streaming Content -->
-          <div v-if="streamingContent" class="text-green-400">
+          <div v-if="streamingContent" class="whitespace-pre-wrap break-words text-green-400">
             {{ streamingContent }}<span class="animate-pulse">_</span>
           </div>
 
@@ -304,16 +308,16 @@
       </Teleport>
 
       <!-- Test Info -->
-      <div class="flex items-center justify-between px-1 text-xs text-gray-500 dark:text-gray-400">
-        <div class="flex items-center gap-3">
+      <div class="flex items-center justify-between gap-3 px-1 text-xs text-gray-500 dark:text-gray-400">
+        <div class="flex shrink-0 items-center gap-3">
           <span class="flex items-center gap-1">
             <Icon name="grid" size="sm" :stroke-width="2" />
             {{ t('admin.accounts.testModel') }}
           </span>
         </div>
-        <span class="flex items-center gap-1">
-          <Icon name="chat" size="sm" :stroke-width="2" />
-          {{ testModeSummary }}
+        <span class="flex min-w-0 items-center gap-1" :title="testModeSummaryTitle">
+          <Icon name="chat" size="sm" class="shrink-0" :stroke-width="2" />
+          <span class="truncate">{{ testModeSummary }}</span>
         </span>
       </div>
     </div>
@@ -472,8 +476,15 @@ const supportsGrokVideoTest = computed(
   () => isGrokAccount.value && grokTestMode.value === 'video'
 )
 
+const DEFAULT_OPENAI_REGULAR_TEST_PROMPT =
+  '袋子里有三种口味、两种形状的糖果。圆形：苹果味 7 个、桃子味 9 个、西瓜味 8 个；五角星形：苹果味 7 个、桃子味 6 个、西瓜味 4 个。每次可以靠手感选择要取的形状，但取出前不能分辨口味；取出后可以识别口味，并据此决定下一次选哪种形状。取出的糖果不放回。要保证手中至少有一对“圆形苹果味 + 五角星桃子味”或“圆形桃子味 + 五角星苹果味”，最少需要预先允许取出多少个糖果？请给出能保证成功的策略，并说明为什么更少不够。不使用工具或联网。'
+
 const supportsImageTest = computed(
   () => supportsGeminiImageTest.value || supportsOpenAIImageTest.value || supportsGrokImageTest.value
+)
+
+const isOpenAIDefaultTextTest = computed(
+  () => isOpenAIAccount.value && testMode.value === 'default' && !supportsImageTest.value
 )
 
 // Model select only when the mode needs a model.
@@ -498,7 +509,7 @@ const modelOptionsForMode = computed(() => {
 
 const supportsPromptInput = computed(() => {
   if (!isGrokAccount.value) {
-    return supportsImageTest.value
+    return supportsImageTest.value || isOpenAIDefaultTextTest.value
   }
   return (
     grokTestMode.value === 'image' ||
@@ -597,6 +608,9 @@ const clearMediaUploads = () => {
 }
 
 const promptInputLabel = computed(() => {
+  if (isOpenAIDefaultTextTest.value) {
+    return t('admin.accounts.openai.defaultPromptLabel')
+  }
   if (supportsGrokVideoTest.value || grokTestMode.value === 'video') {
     return t('admin.accounts.videoPromptLabel')
   }
@@ -613,6 +627,9 @@ const promptInputLabel = computed(() => {
 })
 
 const promptInputPlaceholder = computed(() => {
+  if (isOpenAIDefaultTextTest.value) {
+    return t('admin.accounts.openai.defaultPromptPlaceholder')
+  }
   if (grokTestMode.value === 'video') {
     return t('admin.accounts.videoPromptPlaceholder')
   }
@@ -629,6 +646,9 @@ const promptInputPlaceholder = computed(() => {
 })
 
 const promptInputHint = computed(() => {
+  if (isOpenAIDefaultTextTest.value) {
+    return t('admin.accounts.openai.defaultPromptHint')
+  }
   if (grokTestMode.value === 'video') {
     return t('admin.accounts.videoTestHint')
   }
@@ -650,6 +670,10 @@ const promptInputHint = computed(() => {
   return ''
 })
 
+const effectiveOpenAIDefaultPrompt = computed(
+  () => testPrompt.value.trim() || DEFAULT_OPENAI_REGULAR_TEST_PROMPT
+)
+
 const testModeSummary = computed(() => {
   if (isGrokAccount.value) {
     switch (grokTestMode.value) {
@@ -670,7 +694,22 @@ const testModeSummary = computed(() => {
     }
   }
   if (supportsImageTest.value) return t('admin.accounts.imageTestMode')
+  if (isOpenAIAccount.value && testMode.value === 'compact') {
+    return t('admin.accounts.openai.testModeCompact')
+  }
+  if (isOpenAIDefaultTextTest.value) {
+    const prompt = effectiveOpenAIDefaultPrompt.value
+    const preview = prompt.length > 24 ? `${prompt.slice(0, 24)}...` : prompt
+    return t('admin.accounts.openai.promptSummary', { prompt: preview })
+  }
   return t('admin.accounts.testPrompt')
+})
+
+const testModeSummaryTitle = computed(() => {
+  if (isOpenAIDefaultTextTest.value) {
+    return effectiveOpenAIDefaultPrompt.value
+  }
+  return testModeSummary.value
 })
 
 const canStartTest = computed(() => {
@@ -701,10 +740,24 @@ const sortTestModels = (models: ClaudeModel[]) => {
 }
 
 // Load available models when modal opens
+const isBuiltInDefaultPrompt = (value: string) => {
+  const trimmed = value.trim()
+  if (!trimmed) return true
+  return (
+    trimmed === DEFAULT_OPENAI_REGULAR_TEST_PROMPT ||
+    trimmed === t('admin.accounts.videoPromptDefault') ||
+    trimmed === t('admin.accounts.imagePromptDefault') ||
+    trimmed === t('admin.accounts.grok.searchQueryDefault') ||
+    trimmed === t('admin.accounts.grok.ttsTextDefault')
+  )
+}
+
 const applyDefaultPromptForMode = () => {
   if (!supportsPromptInput.value) return
-  if (testPrompt.value.trim()) return
-  if (grokTestMode.value === 'video') {
+  if (!isBuiltInDefaultPrompt(testPrompt.value)) return
+  if (isOpenAIDefaultTextTest.value) {
+    testPrompt.value = DEFAULT_OPENAI_REGULAR_TEST_PROMPT
+  } else if (grokTestMode.value === 'video') {
     testPrompt.value = t('admin.accounts.videoPromptDefault')
   } else if (grokTestMode.value === 'image' || supportsImageTest.value) {
     testPrompt.value = t('admin.accounts.imagePromptDefault')
@@ -744,13 +797,18 @@ watch(
       await loadAvailableModels()
       if (isGrokAccount.value) {
         pickDefaultModelForMode()
-        applyDefaultPromptForMode()
       }
+      applyDefaultPromptForMode()
     } else {
       abortStream()
     }
   }
 )
+
+watch([selectedModelId, testMode], () => {
+  if (!props.show || isGrokAccount.value) return
+  applyDefaultPromptForMode()
+})
 
 watch(grokTestMode, () => {
   if (!isGrokAccount.value) return
@@ -852,7 +910,11 @@ const startTest = async () => {
       audio_data_url?: string
     } = {
       model_id: showModelSelect.value ? selectedModelId.value : '',
-      prompt: supportsPromptInput.value ? testPrompt.value.trim() : ''
+      prompt: supportsPromptInput.value
+        ? isOpenAIDefaultTextTest.value
+          ? effectiveOpenAIDefaultPrompt.value
+          : testPrompt.value.trim()
+        : ''
     }
     if (isOpenAIAccount.value) {
       requestBody.mode = testMode.value
@@ -972,7 +1034,9 @@ const handleEvent = (event: {
                       : t('admin.accounts.sendingTestMessage')
           : supportsImageTest.value
             ? t('admin.accounts.sendingImageRequest')
-            : t('admin.accounts.sendingTestMessage'),
+            : isOpenAIDefaultTextTest.value
+              ? t('admin.accounts.openai.sendingCustomTestMessage')
+              : t('admin.accounts.sendingTestMessage'),
         'text-gray-400'
       )
       addLine('', 'text-gray-300')

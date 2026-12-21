@@ -220,4 +220,44 @@ describe('AccountTestModal', () => {
       mode: 'compact'
     })
   })
+
+  it('OpenAI 常规请求测试默认预填并发送糖果策略推理提示词', async () => {
+    const expectedPrompt =
+      '袋子里有三种口味、两种形状的糖果。圆形：苹果味 7 个、桃子味 9 个、西瓜味 8 个；五角星形：苹果味 7 个、桃子味 6 个、西瓜味 4 个。每次可以靠手感选择要取的形状，但取出前不能分辨口味；取出后可以识别口味，并据此决定下一次选哪种形状。取出的糖果不放回。要保证手中至少有一对“圆形苹果味 + 五角星桃子味”或“圆形桃子味 + 五角星苹果味”，最少需要预先允许取出多少个糖果？请给出能保证成功的策略，并说明为什么更少不够。不使用工具或联网。'
+    getAvailableModels.mockResolvedValue([
+      { id: 'gpt-5.4', display_name: 'GPT-5.4' }
+    ])
+    global.fetch = vi.fn().mockResolvedValue(
+      createStreamResponse([
+        'data: {"type":"test_start","model":"gpt-5.4"}\n',
+        'data: {"type":"content","text":"ok"}\n',
+        'data: {"type":"test_complete","success":true}\n'
+      ])
+    ) as any
+
+    const wrapper = mountModal({
+      id: 42,
+      name: 'OpenAI OAuth',
+      platform: 'openai',
+      type: 'oauth',
+      status: 'active'
+    })
+    await wrapper.setProps({ show: true })
+    await flushPromises()
+
+    const promptInput = wrapper.find('textarea.textarea-stub')
+    expect(promptInput.exists()).toBe(true)
+    expect((promptInput.element as HTMLTextAreaElement).value).toBe(expectedPrompt)
+
+    await (wrapper.vm as any).startTest()
+    await flushPromises()
+
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+    const [, request] = (global.fetch as any).mock.calls[0]
+    expect(JSON.parse(request.body)).toEqual({
+      model_id: 'gpt-5.4',
+      prompt: expectedPrompt,
+      mode: 'default'
+    })
+  })
 })
