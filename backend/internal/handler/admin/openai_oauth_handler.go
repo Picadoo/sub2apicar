@@ -37,7 +37,8 @@ type OpenAIOAuthHandler struct {
 }
 
 type openAIQuotaService interface {
-	openAIQuotaQuerier
+	QueryUsage(ctx context.Context, accountID int64) (*service.OpenAIQuotaUsage, error)
+	RefreshUsage(ctx context.Context, accountID int64) (*service.OpenAIQuotaUsage, error)
 	CacheResetCreditsSnapshot(ctx context.Context, accountID int64, credits *service.OpenAIRateLimitResetCredits) error
 	CacheCreditsSnapshot(ctx context.Context, accountID int64, usage *service.OpenAIQuotaUsage) error
 	CachePostResetSnapshot(ctx context.Context, accountID int64, usage *service.OpenAIQuotaUsage) error
@@ -542,7 +543,6 @@ func (h *OpenAIOAuthHandler) QueryQuota(c *gin.Context) {
 			slog.Error("openai_quota_window_sync_failed", "account_id", accountID, "error", err)
 		}
 	}
-	service.NotifyOpenAIAutoResetCredit(accountID)
 	response.Success(c, usage)
 }
 
@@ -568,7 +568,7 @@ func (h *OpenAIOAuthHandler) RefreshQuota(c *gin.Context) {
 		return
 	}
 
-	usage, err := h.quotaService.QueryUsage(c.Request.Context(), accountID)
+	usage, err := h.quotaService.RefreshUsage(c.Request.Context(), accountID)
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return
@@ -577,8 +577,6 @@ func (h *OpenAIOAuthHandler) RefreshQuota(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "openai quota query returned an empty result")
 		return
 	}
-	service.NotifyOpenAIAutoResetCredit(accountID)
-
 	refreshResponse := openAIQuotaRefreshResponse{OpenAIQuotaUsage: *usage}
 	if err := h.quotaService.CacheCreditsSnapshot(c.Request.Context(), accountID, usage); err != nil {
 		slog.Warn("openai_quota_credits_cache_persist_failed", "account_id", accountID, "error", err)

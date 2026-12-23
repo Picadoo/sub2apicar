@@ -24,6 +24,11 @@ func (s *openAIQuotaQueryStub) QueryUsage(_ context.Context, accountID int64) (*
 	return s.usage, s.err
 }
 
+func (s *openAIQuotaQueryStub) RefreshUsage(_ context.Context, accountID int64) (*service.OpenAIQuotaUsage, error) {
+	s.accountID = accountID
+	return s.usage, s.err
+}
+
 func (s *openAIQuotaQueryStub) ResetCredit(_ context.Context, _ int64) (*service.OpenAIQuotaResetResult, error) {
 	return nil, errors.New("reset credit is not configured for this test")
 }
