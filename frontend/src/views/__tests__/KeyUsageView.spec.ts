@@ -260,7 +260,7 @@ describe('KeyUsageView daily detail', () => {
     await flushPromises()
     vi.advanceTimersByTime(elapsed)
     await nextTick()
-    const percentage = wrapper.text().match(/(\d+)%/)?.[1]
+    const percentage = wrapper.find('span.text-3xl').text().match(/(\d+)%/)?.[1]
     wrapper.unmount()
 
     if (elapsed === 250) {
